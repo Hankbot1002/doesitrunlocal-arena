@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DOES IT RUN LOCAL ARENA · Multi-Game Spectator</title>
+  <meta name="theme-color" content="#020617">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23020617' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath fill='%2338bdf8' d='M35 12L19 35h11l-3 17 18-24H33z'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(8, 15, 32, 0.94);
+      --card: rgba(12, 22, 44, 0.92);
+      --border: rgba(148, 163, 184, 0.22);
+      --border-glow: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #f43f5e;
+      --violet: #c084fc;
+      --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 20% 0%, rgba(56, 189, 248, 0.09), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 75% 100%, rgba(52, 211, 153, 0.06), transparent 60%);
+      color: var(--text);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+    }
+
+    .ma-shell {
+      display: grid;
+      grid-template-rows: 50px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 376px;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Top Broadcast Bar */
+    .ma-topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      background: rgba(4, 9, 22, 0.96);
+      border-bottom: 1px solid var(--border-glow);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+    }
+
+    .ma-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .ma-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      white-space: nowrap;
+      text-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+    }
+
+    .ma-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .ma-pill.live {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.25);
+    }
+    .ma-pill.live::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fb7185;
+      box-shadow: 0 0 8px #fb7185;
+      animation: maPulse 1.4s ease-in-out infinite;
+    }
+    .ma-pill.replay {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+    }
+    .ma-pill.finished {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde047;
+    }
+    .ma-pill.game {
+      border-color: rgba(52, 211, 153, 0.5);
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+    }
+    .ma-meta-turn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    @keyframes maPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .ma-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ma-select {
+      height: 30px;
+      max-width: 240px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: rgba(12, 22, 44, 0.96);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .ma-select:hover { border-color: var(--cyan); }
+
+    .ma-scrub-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(12, 22, 44, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .ma-btn {
+      height: 24px;
+      min-width: 26px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ma-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.16);
+    }
+    .ma-btn.on {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #020617;
+    }
+    .ma-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ma-scrub {
+      width: 118px;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+    }
+    .ma-scrub::-webkit-slider-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      cursor: pointer;
+      appearance: none;
+    }
+    .ma-scrub-lbl {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      min-width: 56px;
+      text-align: right;
+    }
+
+    /* Main Left Stage (Canvas + Bottom 4-Seat Scorecards) */
+    .ma-stage {
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) 232px;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .ma-canvas-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .ma-canvas-frame {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(15, 31, 61, 0.85), rgba(3, 8, 22, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow:
+        inset 0 0 48px rgba(56, 189, 248, 0.06),
+        0 12px 36px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .ma-canvas-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ma-banner-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .ma-clash-pill {
+      pointer-events: auto;
+      max-width: 68%;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(6, 12, 26, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      backdrop-filter: blur(6px);
+    }
+
+    .ma-win-pill {
+      pointer-events: auto;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(66, 32, 6, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.25);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fef08a;
+      white-space: nowrap;
+    }
+
+    /* Bottom 4-Seat Scorecards Dock */
+    .ma-dock {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      padding: 8px 12px 10px;
+      background: rgba(4, 9, 22, 0.96);
+      border-top: 1px solid rgba(148, 163, 184, 0.24);
+      min-height: 0;
+    }
+
+    .ma-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-top: 4px solid var(--cyan);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .ma-card.thinking {
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.3), inset 0 0 12px rgba(251, 191, 36, 0.08);
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    .ma-card.empty {
+      opacity: 0.42;
+      border-top-color: #334155;
+      justify-content: center;
+      align-items: center;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .ma-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ma-card-id {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ma-card-rank-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .ma-rank {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .ma-rank.r1 {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde047;
+      border-color: rgba(251, 191, 36, 0.48);
+    }
+
+    .ma-faction-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ma-model {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ma-score-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .ma-score-val {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+      color: #f8fafc;
+    }
+
+    .ma-score-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .ma-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .ma-chip {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+    .ma-chip.local {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.12);
+      color: #6ee7b7;
+    }
+    .ma-chip.cloud {
+      border-color: rgba(192, 132, 252, 0.45);
+      background: rgba(192, 132, 252, 0.12);
+      color: #e9d5ff;
+    }
+    .ma-chip.inv-ok {
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #34d399;
+    }
+    .ma-chip.inv-warn {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+    }
+
+    .ma-spark-box {
+      flex: 1;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: rgba(3, 8, 20, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .ma-spark-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ma-spark-svg {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      display: block;
+    }
+
+    .ma-last-move {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Right-Hand Turn Chronicle */
+    .ma-rail {
+      display: flex;
+      flex-direction: column;
+      background: rgba(5, 10, 24, 0.97);
+      border-left: 1px solid var(--border-glow);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .ma-rail-hero {
+      padding: 11px 13px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      background: linear-gradient(180deg, rgba(15, 29, 58, 0.75), rgba(5, 10, 24, 0.95));
+    }
+
+    .ma-hero-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .ma-hero-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.25;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .ma-rail-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ma-rail-count {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .ma-chronicle {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ma-ev {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(12, 22, 44, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-left: 3px solid var(--cyan);
+    }
+
+    .ma-ev-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ma-ev-who {
+      font-size: 11px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ma-ev-turn {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      flex-shrink: 0;
+    }
+
+    .ma-ev-move {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .ma-ev-reason {
+      font-size: 11.2px;
+      line-height: 1.38;
+      color: #94a3b8;
+      word-break: break-word;
+    }
+
+    .ma-empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 28px 16px;
+    }
+
+    @media (max-width: 1100px) {
+      html, body { overflow: auto; }
+      .ma-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+        height: auto;
+        min-height: 100vh;
+      }
+      .ma-stage {
+        grid-template-rows: 460px auto;
+      }
+      .ma-dock {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ma-rail {
+        border-left: none;
+        border-top: 1px solid var(--border-glow);
+        max-height: 460px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ma-shell">
+    <header class="ma-topbar">
+      <div class="ma-brand">
+        <span class="ma-title">⚡ DOES IT RUN LOCAL ARENA · MULTI-GAME SPECTATOR</span>
+        <span id="ma-mode-badge" class="ma-pill live">LIVE</span>
+        <span id="ma-game-badge" class="ma-pill game">STANDBY</span>
+        <span id="ma-turn-meta" class="ma-meta-turn">T0 · —</span>
+      </div>
+      <div class="ma-controls">
+        <select id="ma-replay-select" class="ma-select" title="Switch between Live Match and Saved Replays">
+          <option value="">🔴 Live Match</option>
+        </select>
+        <div id="ma-scrub-bar" class="ma-scrub-bar">
+          <button id="ma-btn-prev" class="ma-btn" title="Previous frame" disabled>◀</button>
+          <input id="ma-scrub" class="ma-scrub" type="range" min="0" max="0" value="0" disabled>
+          <button id="ma-btn-next" class="ma-btn" title="Next frame" disabled>▶</button>
+          <button id="ma-btn-play" class="ma-btn" title="Play / Pause replay" disabled>⏯</button>
+          <span id="ma-scrub-lbl" class="ma-scrub-lbl">T0/0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="ma-stage">
+      <section class="ma-canvas-wrap">
+        <div class="ma-canvas-frame">
+          <div class="ma-banner-overlay">
+            <div id="ma-clash-pill" class="ma-clash-pill">Awaiting arena telemetry…</div>
+            <div id="ma-win-pill" class="ma-win-pill" hidden></div>
+          </div>
+          <svg id="ma-board-svg" class="ma-canvas-svg" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Arena Game Board"></svg>
+        </div>
+      </section>
+      <section id="ma-dock" class="ma-dock" aria-label="Seat Scorecards"></section>
+    </main>
+
+    <aside class="ma-rail" aria-label="Turn Chronicle">
+      <div class="ma-rail-hero">
+        <div id="ma-hero-kicker" class="ma-hero-kicker">TURN CHRONICLE</div>
+        <div id="ma-hero-title" class="ma-hero-title">Connecting to live match telemetry…</div>
+        <div class="ma-rail-bar">
+          <span id="ma-rail-count" class="ma-rail-count">0 moves</span>
+          <button id="ma-lock-btn" class="ma-btn">🔒 Auto-Scroll</button>
+        </div>
+      </div>
+      <div id="ma-chronicle" class="ma-chronicle"></div>
+    </aside>
+  </div>
+
+  <script type="module" src="./multi_arena.js"></script>
+</body>
+</html>
