@@ -60,9 +60,9 @@ python3 training/hegemon_train_lora.py \
   --out-dir ./outputs/dirl-lora
 ```
 
-## What You May Do (AGPL-3.0 Draft)
+## What You May Do (AGPL-3.0)
 
-This repository is staged with [LICENSE](LICENSE) under **GNU AGPL-3.0** (draft pending final maintainer confirmation):
+This repository is licensed under **GNU AGPL-3.0** — see [LICENSE](LICENSE):
 - **Use, study, modify, and self-host** the hardware bench, strategy arena, and training scripts locally or inside your organization.
 - **Share back modifications**: if you distribute modified versions or run a modified version as a network/hosted service that others interact with, you must make your corresponding source code available under AGPL-3.0.
 - **No private infrastructure included**: contributor workflow and PR review rules are in [CONTRIBUTING.md](CONTRIBUTING.md); the staged commercial roadmap is outlined in [docs/monetization-ladder.md](docs/monetization-ladder.md).
